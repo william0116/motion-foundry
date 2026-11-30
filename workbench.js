@@ -195,6 +195,25 @@ function renderLibrary() {
       : view === 'recent'
         ? '最近选择过的动效，都在这里。'
         : '选一个喜欢的动效，换上你的内容。';
+  const rendered = new WeakSet(),
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const { canvas } = entry.target.dataset;
+            // Sparse dataset maps strings; look up the real canvas element.
+            const el = document.querySelector(`[data-canvas-id="${canvas}"]`);
+            if (!el || rendered.has(el)) continue;
+            rendered.add(el);
+            const e = effects.find((x) => x.id === el.dataset.effect);
+            if (e) renderFrame(el, e, defaults(e), e.category === 'transition' ? 0.28 : 0.48);
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: '600px' },
+    );
+  let canvasId = 0;
   for (const e of list) {
     const article = document.createElement('article');
     article.className = 'effect-card' + (e.isNew ? ' is-new' : '');
@@ -207,8 +226,17 @@ function renderLibrary() {
     thumb.className = 'thumb' + (e.ratio === '9:16' ? ' portrait-thumb' : '');
     thumb.style.background = `linear-gradient(145deg, ${e.color}22, #1b2026)`;
     const canvas = document.createElement('canvas');
+    const cid = `tc${canvasId++}`;
+    canvas.dataset.canvasId = cid;
+    canvas.dataset.effect = e.id;
     [canvas.width, canvas.height] = e.ratio === '9:16' ? [360, 640] : [480, 320];
     canvas.setAttribute('aria-hidden', 'true');
+    // Placeholder fill so thumbnails are not transparent before render.
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = e.color + '15';
+    ctx.beginPath();
+    ctx.roundRect(12, 12, canvas.width - 24, canvas.height - 24, 8);
+    ctx.fill();
     thumb.append(canvas);
     const alpha = document.createElement('span');
     alpha.className = 'card-alpha';
@@ -230,12 +258,23 @@ function renderLibrary() {
     desc.textContent = `${e.style} · ${categories.find((c) => c[0] === e.category)[2]}`;
     button.append(thumb, info, desc);
     button.onclick = () => selectEffect(e.id, true);
-    button.onpointerenter = () => (hover = { canvas, e, start: performance.now() });
+    button.onpointerenter = () => {
+      if (!rendered.has(canvas)) {
+        rendered.add(canvas);
+        renderFrame(canvas, e, defaults(e), e.category === 'transition' ? 0.28 : 0.48);
+      }
+      hover = { canvas, e, start: performance.now() };
+    };
     button.onpointerleave = () => {
       hover = null;
-      renderFrame(canvas, e, defaults(e), e.category === 'transition' ? 0.28 : 0.48);
     };
-    button.onfocus = () => (hover = { canvas, e, start: performance.now() });
+    button.onfocus = () => {
+      if (!rendered.has(canvas)) {
+        rendered.add(canvas);
+        renderFrame(canvas, e, defaults(e), e.category === 'transition' ? 0.28 : 0.48);
+      }
+      hover = { canvas, e, start: performance.now() };
+    };
     button.onblur = button.onpointerleave;
     const star = document.createElement('button');
     star.className = 'card-favorite';
@@ -245,7 +284,7 @@ function renderLibrary() {
     star.onclick = () => favorite(e.id);
     article.append(button, star);
     $('effectGrid').append(article);
-    renderFrame(canvas, e, defaults(e), e.category === 'transition' ? 0.28 : 0.48);
+    observer.observe(article);
   }
   document
     .querySelectorAll('[data-view]')
@@ -934,6 +973,65 @@ $('saveProjectButton').onclick = doSaveProject;
 $('openProjectsButton').onclick = async () => {
   await refreshProjectList();
   $('projectsDialog').showModal();
+};
+// Project file export / import: serialise settings to a .json file that can be
+// shared across devices and restored with image data packed as base64.
+$('exportProjectFileButton').onclick = () => {
+  const data = {
+    effectId: selected.id,
+    settings: { ...settings, image: undefined, imageFile: undefined },
+  };
+  if (settings.image) {
+    const canvas = document.createElement('canvas');
+    canvas.width = settings.image.naturalWidth;
+    canvas.height = settings.image.naturalHeight;
+    canvas.getContext('2d').drawImage(settings.image, 0, 0);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        data.settings.imageBase64 = reader.result;
+        const json = JSON.stringify(data, null, 2);
+        download(
+          new Blob([json], { type: 'application/json' }),
+          `motion-project-${selected.id}.json`,
+        );
+        notify('工程已导出为 JSON 文件');
+      };
+      reader.readAsDataURL(blob);
+    }, 'image/png');
+  } else {
+    const json = JSON.stringify(data, null, 2);
+    download(new Blob([json], { type: 'application/json' }), `motion-project-${selected.id}.json`);
+    notify('工程已导出为 JSON 文件');
+  }
+};
+$('importProjectFileButton').onclick = () => $('projectFileInput').click();
+$('projectFileInput').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data.effectId || !data.settings) throw new Error('不是有效的工程文件');
+    const effect = effects.find((x) => x.id === data.effectId);
+    if (!effect) throw new Error('该工程的模板不存在');
+    selected = effect;
+    settings = { ...defaults(effect), ...data.settings };
+    if (data.settings.imageBase64) {
+      const im = new Image();
+      im.src = data.settings.imageBase64;
+      await im.decode();
+      settings.image = im;
+    }
+    pushHistory();
+    syncControls();
+    renderLibrary();
+    notify('工程已导入');
+  } catch (err) {
+    notify(err.message || '工程文件无法解析');
+  }
+  e.target.value = '';
 };
 document
   .querySelectorAll('#projectsDialog .close-dialog')

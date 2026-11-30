@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Motion Foundry · 动效工坊</title>
     <meta name="description" content="挑选动效、替换内容、实时预览，生成透明动画素材。" />
+    <meta property="og:title" content="Motion Foundry · 动效工坊" />
+    <meta
+      property="og:description"
+      content="选一个模板，换成你的内容，导出可以叠进视频的动画。无需 AE，无需账号，MIT 开源。"
+    />
+    <meta
+      property="og:image"
+      content="https://william0116.github.io/motion-foundry/social-preview.png"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://william0116.github.io/motion-foundry/" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23c4f36b'/%3E%3Cpath d='m13 10 18 10-18 10z' fill='%23121610'/%3E%3C/svg%3E"
@@ -163,6 +175,9 @@
               </button>
               <button class="text-button" id="saveProjectButton">保存工程</button>
               <button class="text-button" id="openProjectsButton">我的工程</button>
+              <button class="text-button" id="exportProjectFileButton">导出工程</button>
+              <button class="text-button" id="importProjectFileButton">导入工程</button>
+              <input id="projectFileInput" type="file" accept=".motion-project.json,.json" hidden />
               <button class="text-button" id="resetButton">重置</button>
             </div>
           </div>
