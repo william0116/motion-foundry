@@ -3,6 +3,45 @@
 All notable changes to Motion Foundry are documented in this file.
 Releases are tagged on the `main` branch; `prod` tracks the latest confirmed release commit.
 
+## [v1.2.0] — 2026-12-01
+
+### Added
+
+- **Lazy rendering for template cards**: thumbnail canvases now use `IntersectionObserver`
+  (root margin 600 px). Switching to the full 108-card view dropped from ~2.6 s to ~480 ms.
+- **Project file export / import**: `exportProjectFileButton` serialises the current
+  configuration (including any uploaded image as base64) into a `.motion-project.json`
+  download; `importProjectFileButton` restores it in any browser, complementing the
+  device-local IndexedDB storage.
+- **Open Graph and Twitter Card meta tags**: `og:title`, `og:image` (new `dist/social-preview.png`),
+  `og:description`, `twitter:card` — shared links now show a preview card.
+- **Collaboration infrastructure**: issue templates (bug report & feature request), pull
+  request template, `dependabot.yml` for weekly npm updates, `.nvmrc` pinning Node 22.
+- **`CHANGELOG.md`** covering v1.0.0 through v1.2.0.
+
+### Changed
+
+- README re-positioned to emphasise "for video creators, not developers"; added a
+  "who it's for / who it's not for" table and explicit MIT commercial-use clarification.
+- `docs/release-checklist.md` now calls out bumping the service worker `CACHE` constant
+  when `dist/` changes on a release.
+- `SECURITY.md` now points to the concrete GitHub private vulnerability reporting entry
+  (enabled for the repo).
+- Private vulnerability reporting **enabled** (was off).
+- **GitHub Wiki disabled** (was an empty page).
+
+### Security
+
+- `SECURITY.md` updated: the reporting channel is now explicit (`Security → Report a vulnerability`)
+  instead of conditional on the feature being enabled.
+- `docs/release-checklist.md`: releases that change `dist/` must bump the service worker's
+  `CACHE` version to prevent stale offline fallback assets being served.
+
+### Chore
+
+- `prettier` 3.9.6 → 3.10.1
+- `playwright` 1.63.0 → 1.65.1
+
 ## [v1.1.0] — 2026-11-16
 
 ### Added
@@ -47,5 +86,6 @@ Releases are tagged on the `main` branch; `prod` tracks the latest confirmed rel
 - Initial public release.
   [Release notes](https://github.com/william0116/motion-foundry/releases/tag/v1.0.0)
 
-[Unreleased]: https://github.com/william0116/motion-foundry/compare/v1.1.0...main
+[Unreleased]: https://github.com/william0116/motion-foundry/compare/v1.2.0...main
+[v1.2.0]: https://github.com/william0116/motion-foundry/compare/v1.1.0...v1.2.0
 [v1.1.0]: https://github.com/william0116/motion-foundry/compare/v1.0.0...v1.1.0
